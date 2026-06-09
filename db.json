@@ -1,0 +1,25 @@
+{
+  "viagens": [
+    {
+      "id": "1",
+      "partida": "São Paulo",
+      "destino": "Paris",
+      "data": "2026-07-15",
+      "status": "Planejada"
+    },
+    {
+      "id": "2",
+      "partida": "Rio de Janeiro",
+      "destino": "Lisboa",
+      "data": "2026-08-10",
+      "status": "Concluída"
+    },
+    {
+      "id": "3",
+      "partida": "Belo Horizonte",
+      "destino": "Buenos Aires",
+      "data": "2026-09-05",
+      "status": "Planejada"
+    }
+  ]
+}
