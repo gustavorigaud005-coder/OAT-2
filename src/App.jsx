@@ -1,7 +1,28 @@
 import { useEffect, useState } from 'react'
-import axios from 'axios'
 
-const API = 'http://localhost:3001/viagens'
+const viagensIniciais = [
+  {
+    id: 1,
+    partida: 'São Paulo',
+    destino: 'Paris',
+    data: '2026-07-15',
+    status: 'Planejada',
+  },
+  {
+    id: 2,
+    partida: 'Rio de Janeiro',
+    destino: 'Lisboa',
+    data: '2026-08-10',
+    status: 'Concluída',
+  },
+  {
+    id: 3,
+    partida: 'Belo Horizonte',
+    destino: 'Buenos Aires',
+    data: '2026-09-05',
+    status: 'Planejada',
+  },
+]
 
 function App() {
   const [tela, setTela] = useState('login')
@@ -16,9 +37,24 @@ function App() {
   const [status, setStatus] = useState('Planejada')
   const [busca, setBusca] = useState('')
   const [editandoId, setEditandoId] = useState(null)
-  const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
+
+  function carregarViagens() {
+    const dados = localStorage.getItem('viagens')
+
+    if (dados) {
+      setViagens(JSON.parse(dados))
+    } else {
+      localStorage.setItem('viagens', JSON.stringify(viagensIniciais))
+      setViagens(viagensIniciais)
+    }
+  }
+
+  function salvarNoLocalStorage(lista) {
+    localStorage.setItem('viagens', JSON.stringify(lista))
+    setViagens(lista)
+  }
 
   function entrar() {
     if (!email || !senha) {
@@ -35,46 +71,38 @@ function App() {
     setTela('dashboard')
   }
 
-  async function buscarViagens() {
-    try {
-      setLoading(true)
-      const resposta = await axios.get(API)
-      setViagens(resposta.data)
-      setErro('')
-    } catch {
-      setErro('Erro ao carregar viagens. Verifique se a API está ligada.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function salvarViagem() {
+  function salvarViagem() {
     if (!partida || !destino || !data) {
       setErro('Preencha local de partida, chegada e data.')
       return
     }
 
-    try {
-      const viagem = {
+    let novaLista = [...viagens]
+
+    if (editandoId) {
+      novaLista = novaLista.map((viagem) =>
+        viagem.id === editandoId
+          ? { ...viagem, partida, destino, data, status }
+          : viagem
+      )
+
+      setSucesso('Viagem editada com sucesso!')
+    } else {
+      const novaViagem = {
+        id: Date.now(),
         partida,
         destino,
         data,
         status,
       }
 
-      if (editandoId) {
-        await axios.put(`${API}/${editandoId}`, viagem)
-        setSucesso('Viagem editada com sucesso!')
-      } else {
-        await axios.post(API, viagem)
-        setSucesso('Viagem salva com sucesso!')
-      }
-
-      limparFormulario()
-      buscarViagens()
-    } catch {
-      setErro('Erro ao salvar viagem.')
+      novaLista.push(novaViagem)
+      setSucesso('Viagem salva com sucesso!')
     }
+
+    salvarNoLocalStorage(novaLista)
+    limparFormulario()
+    setErro('')
   }
 
   function limparFormulario() {
@@ -83,7 +111,6 @@ function App() {
     setData('')
     setStatus('Planejada')
     setEditandoId(null)
-    setErro('')
   }
 
   function prepararEdicao(viagem) {
@@ -97,14 +124,10 @@ function App() {
     setTela('dashboard')
   }
 
-  async function excluirViagem(id) {
-    try {
-      await axios.delete(`${API}/${id}`)
-      setSucesso('Viagem excluída com sucesso!')
-      buscarViagens()
-    } catch {
-      setErro('Erro ao excluir viagem.')
-    }
+  function excluirViagem(id) {
+    const novaLista = viagens.filter((viagem) => viagem.id !== id)
+    salvarNoLocalStorage(novaLista)
+    setSucesso('Viagem excluída com sucesso!')
   }
 
   const viagensFiltradas = viagens.filter((viagem) => {
@@ -116,10 +139,8 @@ function App() {
   const viagensPlanejadas = viagens.filter((viagem) => viagem.status === 'Planejada')
 
   useEffect(() => {
-    if (tela === 'dashboard' || tela === 'historico') {
-      buscarViagens()
-    }
-  }, [tela])
+    carregarViagens()
+  }, [])
 
   if (tela === 'login') {
     return (
@@ -260,7 +281,6 @@ function App() {
               onChange={(e) => setBusca(e.target.value)}
             />
 
-            {loading && <p>Carregando viagens...</p>}
             {erro && <p style={styles.erro}>{erro}</p>}
             {sucesso && <p style={styles.sucesso}>✅ {sucesso}</p>}
 
@@ -291,7 +311,7 @@ function App() {
             <section style={styles.header}>
               <div>
                 <h1>Histórico de Viagens</h1>
-                <p>Veja todas as viagens já cadastradas no sistema.</p>
+                <p>Veja todas as viagens salvas no navegador.</p>
               </div>
             </section>
 
